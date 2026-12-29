@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1226">
+<meta name="color-scheme" content="dark">
+<title>雪花帖（Sekka-chō）— 六方に広がる雪の結晶を描く</title>
+<meta name="description" content="一筆が六方に映って雪の結晶になる描画帖。注文帖8件・雪の棚・今日の雪と連続記録・PNG保存つき。">
+<style>
+:root{
+  --bg:#0b1226; --panel:#131d38; --panel2:#1a2748; --ink:#eef6ff; --muted:#a9bede;
+  --ice:#9fd8e8; --ice-d:#123a4d; --gold:#e8c476; --violet:#b7a6f2; --line:#2b3c66;
+  --r:16px; --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+.skip{position:absolute;left:16px;top:-72px;z-index:20;display:inline-flex;align-items:center;min-height:48px;
+  padding:0 16px;background:var(--ice);color:#06222e;border-radius:0 0 12px 12px;font-weight:700}
+.skip:focus{top:0}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 96px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin:8px 0 20px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(2rem,6vw,3.2rem);
+  margin:0;letter-spacing:.1em;font-weight:600}
+h1 .en{display:block;font-size:.78rem;letter-spacing:.32em;color:var(--muted);font-family:inherit}
+.lede{max-width:36em;margin:8px 0 0;color:var(--muted)}
+.rank{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:12px 18px;text-align:center;min-width:200px}
+.rank .name{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.3rem;color:var(--ice)}
+.rank .sub{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
+  padding:20px;margin-bottom:16px;min-width:0}
+.card h2{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.25rem;margin:0 0 4px;font-weight:600}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+button,input{font:inherit}
+button{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--ice);
+  background:var(--ice);color:#06222e;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--ice)}
+button.small{padding:0 12px;font-size:.9rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--ink);border-color:var(--ice)}
+.toolrow{display:flex;flex-wrap:wrap;gap:14px 20px;margin-bottom:12px}
+.toolgroup{min-width:0}
+.toolgroup .cap{font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;
+  border:1px solid rgba(255,255,255,.5)}
+.stage{background:radial-gradient(circle at 50% 42%,#1d2f57 0%,#101a33 62%,#0a1122 100%);
+  border:1px solid var(--line);border-radius:12px;padding:10px}
+canvas#board{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;cursor:crosshair;
+  touch-action:none}
+.info{font-variant-numeric:tabular-nums;background:var(--panel2);border-radius:12px;padding:12px 16px;margin-top:12px}
+label{font-size:.88rem;color:var(--muted);display:block;margin-bottom:4px}
+input{min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#0a1122;color:var(--ink);font-size:16px;width:100%}
+.shelverow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
+@media(max-width:560px){.shelverow{grid-template-columns:minmax(0,1fr)}}
+ul.orders{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.orders li{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel2)}
+ul.orders li.now{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+ul.orders li.done{opacity:.75}
+ul.orders .t{font-weight:700}
+ul.orders .d{color:var(--muted);font-size:.88rem}
+ul.orders .mark{float:right;font-size:.85rem;color:var(--gold)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.flake{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel2);min-width:0}
+.flake canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;
+  background:radial-gradient(circle at 50% 42%,#1d2f57,#0a1122)}
+.flake .nm{font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.flake .mt{color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}
+.flake .row{margin-top:8px}
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.toast{min-height:1.6em;color:var(--gold);margin-top:10px}
+footer{margin-top:24px;color:var(--muted);font-size:.9rem}
+footer a{color:var(--ice);display:inline-flex;align-items:center;min-height:48px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header>
+  <div>
+    <h1>雪花帖<span class="en">SEKKA-CHŌ — SNOWFLAKE ATELIER</span></h1>
+    <p class="lede">一筆が六方に映って、雪の結晶になります。中心から外へ枝を伸ばすように描くのがコツ。注文に合う雪を描いて棚に収めましょう。</p>
+  </div>
+  <div class="rank" aria-live="polite">
+    <div class="name" id="rankName">雪見習い</div>
+    <div class="sub" id="rankSub"></div>
+  </div>
+</header>
+
+<main id="main" class="grid">
+  <section class="card" aria-labelledby="drawTitle">
+    <h2 id="drawTitle">雪を描く</h2>
+    <p class="hint">盤の上をなぞると描けます。キーボードでは盤にフォーカスして矢印キーで筆を動かし、スペースを押しながら移動します。</p>
+    <div class="toolrow">
+      <div class="toolgroup"><div class="cap">道具</div>
+        <div class="seg" id="toolSeg" role="group" aria-label="道具">
+          <button type="button" data-tool="pen" aria-pressed="true">筆</button>
+          <button type="button" data-tool="dot" aria-pressed="false">点</button>
+          <button type="button" data-tool="dia" aria-pressed="false">菱</button>
+          <button type="button" data-tool="erase" aria-pressed="false">消しゴム</button>
+        </div></div>
+      <div class="toolgroup"><div class="cap">色</div>
+        <div class="seg" id="colorSeg" role="group" aria-label="色"></div></div>
+      <div class="toolgroup"><div class="cap">太さ</div>
+        <div class="seg" id="sizeSeg" role="group" aria-label="太さ">
+          <button type="button" data-size="3" aria-pressed="false">細</button>
+          <button type="button" data-size="6" aria-pressed="true">中</button>
+          <button type="button" data-size="10" aria-pressed="false">太</button>
+        </div></div>
+      <div class="toolgroup"><div class="cap">映し方</div>
+        <div class="seg" id="symSeg" role="group" aria-label="映し方">
+          <button type="button" data-sym="6" aria-pressed="true">六方</button>
+          <button type="button" data-sym="12" aria-pressed="false" id="sym12Btn">十二方</button>
+        </div></div>
+    </div>
+    <div class="stage">
+      <canvas id="board" width="720" height="720" tabindex="0"
+        aria-label="雪の結晶を描く盤。矢印キーで筆を動かし、スペースを押しながら移動すると描けます"></canvas>
+    </div>
+    <div class="info" id="nowInfo" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="ghost small" id="undoBtn">ひとつ戻す</button>
+      <button type="button" class="ghost small" id="sampleBtn">見本の枝を足す</button>
+      <button type="button" class="ghost small" id="clearBtn">盤を空にする</button>
+      <button type="button" class="ghost small" id="pngBtn">PNGで保存</button>
+    </div>
+    <div class="shelverow">
+      <div><label for="flakeName">雪の名前（空なら自動）</label>
+        <input id="flakeName" type="text" maxlength="24" placeholder="例：初雪の枝"></div>
+      <button type="button" id="shelveBtn">棚に収める</button>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <div>
+    <section class="card" aria-labelledby="todayTitle">
+      <h2 id="todayTitle">今日の雪</h2>
+      <p class="hint" id="todayHint"></p>
+      <div class="info" id="todayInfo"></div>
+    </section>
+    <section class="card" aria-labelledby="orderTitle">
+      <h2 id="orderTitle">注文帖</h2>
+      <p class="hint">条件を満たす雪を棚に収めると注文が済みます。金枠は、いまの雪で満たせる注文です。</p>
+      <ul class="orders" id="orderList"></ul>
+    </section>
+    <section class="card" aria-labelledby="shelfTitle">
+      <h2 id="shelfTitle">雪の棚</h2>
+      <p class="hint" id="shelfHint"></p>
+      <div class="shelf" id="shelf"></div>
+      <div class="row" style="margin-top:14px">
+        <button type="button" class="ghost small" id="copyBtn">記録をコピー</button>
+        <button type="button" class="ghost small" id="eraseBtn">記録を全部消す</button>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://studysaltmuse.github.io/">工房へ戻る</a>
+  <span>・記録はこのブラウザに保存されます。描きかけの雪も残ります。</span>
+</footer>
+</div>
+
+<script>
+"use strict";
+/*PURE-BEGIN*/
+const COLORS=[
+  {id:"ice",name:"氷白",hex:"#eef6ff"},
+  {id:"cyan",name:"薄氷",hex:"#9fd8e8"},
+  {id:"silver",name:"銀鼠",hex:"#b8c7dd"},
+  {id:"violet",name:"藤",hex:"#b7a6f2",unlock:6}
+];
+const TOOLS=["pen","dot","dia","erase"];
+const SIZES=[3,6,10];
+const ORDERS=[
+  {id:"first",name:"初雪",desc:"筆の線を3本以上引いた雪"},
+  {id:"dots",name:"点の雪",desc:"点スタンプを6つ以上置いた雪"},
+  {id:"thin",name:"細い雪",desc:"細い筆だけで線を5本以上引いた雪"},
+  {id:"big",name:"大きな雪",desc:"盤の外側（半径75%以上）まで届いた雪"},
+  {id:"two",name:"二色の雪",desc:"2色以上を使った雪"},
+  {id:"dia",name:"菱の雪",desc:"菱スタンプを4つ以上置いた雪"},
+  {id:"many",name:"重ね雪",desc:"線とスタンプを合わせて12手以上の雪"},
+  {id:"twelve",name:"十二方の雪",desc:"十二方で描いた部分のある雪（棚に3つ収めると解放）"}
+];
+const RANKS=[
+  {at:0,name:"雪見習い"},{at:3,name:"初雪の描き手"},{at:7,name:"雪花職人"},
+  {at:12,name:"六方の匠"},{at:18,name:"冬の細工師"},{at:26,name:"雪花帖の主"}
+];
+function metrics(strokes){
+  const m={pen:0,dot:0,dia:0,erase:0,total:0,colors:new Set(),maxR:0,thinOnly:true,sym12:false};
+  for(const s of strokes){
+    m.total++;
+    if(s.t==="pen"){m.pen++; if(s.s>3)m.thinOnly=false;}
+    else if(s.t==="dot")m.dot++;
+    else if(s.t==="dia")m.dia++;
+    else if(s.t==="erase")m.erase++;
+    if(s.t!=="erase")m.colors.add(s.c);
+    if(s.sym===12)m.sym12=true;
+    for(const p of s.p){const r=Math.hypot(p[0],p[1]); if(r>m.maxR)m.maxR=r;}
+  }
+  if(m.pen===0)m.thinOnly=false;
+  return m;
+}
+function orderMet(id,m){
+  switch(id){
+    case "first":return m.pen>=3;
+    case "dots":return m.dot>=6;
+    case "thin":return m.pen>=5&&m.thinOnly;
+    case "big":return m.maxR>=0.75;
+    case "two":return m.colors.size>=2;
+    case "dia":return m.dia>=4;
+    case "many":return m.total>=12;
+    case "twelve":return m.sym12;
+    default:return false;
+  }
+}
+function metOrders(strokes){const m=metrics(strokes);return ORDERS.filter(o=>orderMet(o.id,m)).map(o=>o.id);}
+function transformPoint(x,y,sym){
+  const out=[];
+  for(const flip of [1,-1]){
+    for(let k=0;k<sym;k++){
+      const a=2*Math.PI*k/sym, c=Math.cos(a), s=Math.sin(a);
+      const fy=y*flip;
+      out.push([x*c-fy*s, x*s+fy*c]);
+    }
+  }
+  return out;
+}
+function rankFor(points){
+  let r=RANKS[0];
+  for(const x of RANKS) if(points>=x.at) r=x;
+  return r;
+}
+function pointsFor(ordersDone,totalShelved){return ordersDone*2+totalShelved;}
+function dateValid(s){
+  if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const d=new Date(s+"T00:00:00Z");
+  return !isNaN(d)&&d.toISOString().slice(0,10)===s;
+}
+function shiftDate(s,days){
+  const d=new Date(s+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
+}
+function todayOrderId(today){
+  let h=0; for(const ch of today) h=(h*31+ch.charCodeAt(0))>>>0;
+  return ORDERS[h%7].id;
+}
+function nextDaily(daily,today){
+  if(daily.last===today) return daily;
+  const streak=daily.last===shiftDate(today,-1)?daily.streak+1:1;
+  return {last:today,streak:streak,total:daily.total+1};
+}
+function sanitizeStrokes(raw){
+  if(!Array.isArray(raw))return [];
+  const out=[];
+  for(const s of raw.slice(0,300)){
+    if(!s||typeof s!=="object")continue;
+    if(!TOOLS.includes(s.t))continue;
+    if(!Array.isArray(s.p)||s.p.length===0)continue;
+    const pts=[];
+    let ok=true;
+    for(const p of s.p.slice(0,400)){
+      if(!Array.isArray(p)||p.length!==2||!isFinite(p[0])||!isFinite(p[1])){ok=false;break;}
+      pts.push([Math.max(-1,Math.min(1,p[0])),Math.max(-1,Math.min(1,p[1]))]);
+    }
+    if(!ok||pts.length===0)continue;
+    out.push({
+      t:s.t,
+      c:COLORS.some(c=>c.id===s.c)?s.c:"ice",
+      s:SIZES.includes(s.s)?s.s:6,
+      sym:s.sym===12?12:6,
+      p:(s.t==="dot"||s.t==="dia")?pts.slice(0,1):pts
+    });
+  }
+  return out;
+}
+function sanitize(raw,today){
+  const base={shelf:[],ordersDone:[],totalShelved:0,seq:0,draft:[],
+    daily:{last:"",streak:0,total:0}};
+  if(!raw||typeof raw!=="object")return base;
+  const seen=new Set();
+  if(Array.isArray(raw.shelf)){
+    for(const f of raw.shelf.slice(0,12)){
+      if(!f||typeof f!=="object")continue;
+      if(typeof f.id!=="string"||!f.id||seen.has(f.id))continue;
+      if(!dateValid(f.date)||f.date>today)continue;
+      const strokes=sanitizeStrokes(f.strokes);
+      if(strokes.length===0)continue;
+      seen.add(f.id);
+      base.shelf.push({id:f.id,
+        name:(typeof f.name==="string"?f.name.trim():"").slice(0,24)||"名もなき雪",
+        date:f.date,strokes:strokes});
+    }
+  }
+  if(Array.isArray(raw.ordersDone))
+    base.ordersDone=[...new Set(raw.ordersDone.filter(id=>ORDERS.some(o=>o.id===id)))];
+  const clamp=(v,lo,hi)=>isFinite(v)?Math.max(lo,Math.min(hi,Math.floor(v))):lo;
+  base.totalShelved=Math.max(base.shelf.length,clamp(raw.totalShelved,0,9999));
+  base.seq=Math.max(base.totalShelved,clamp(raw.seq,0,99999));
+  base.draft=sanitizeStrokes(raw.draft);
+  const d=raw.daily;
+  if(d&&typeof d==="object"&&dateValid(d.last)&&d.last<=today){
+    base.daily.total=clamp(d.total,0,9999);
+    base.daily.streak=Math.min(base.daily.total,clamp(d.streak,0,9999));
+    base.daily.last=base.daily.total>0?d.last:"";
+    if(base.daily.total===0)base.daily.streak=0;
+  }
+  return base;
+}
+function sampleStrokes(seed){
+  let a=seed>>>0||1;
+  const rnd=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296;};
+  const strokes=[];
+  const reach=0.78+rnd()*0.16;
+  strokes.push({t:"pen",c:"ice",s:6,sym:6,p:[[0.05,0],[reach,0]]});
+  const branches=3+Math.floor(rnd()*3);
+  for(let i=0;i<branches;i++){
+    const x=0.22+ (reach-0.3)*(i/Math.max(1,branches-1)) + rnd()*0.04;
+    const len=0.16+rnd()*0.14;
+    const ang=0.7+rnd()*0.35;
+    strokes.push({t:"pen",c:i%2?"cyan":"ice",s:3,sym:6,
+      p:[[x,0],[x+len*Math.cos(ang),len*Math.sin(ang)]]});
+  }
+  strokes.push({t:"dia",c:"cyan",s:6,sym:6,p:[[reach,0]]});
+  strokes.push({t:"dot",c:"ice",s:6,sym:6,p:[[0.45,0.12]]});
+  return strokes;
+}
+/*PURE-END*/
+
+const KEY="sekka-cho-v1";
+const $=id=>document.getElementById(id);
+const todayStr=()=>{const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const TODAY=todayStr();
+let state;
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"),TODAY);}
+catch(e){state=sanitize(null,TODAY);}
+let strokes=state.draft.slice();
+let tool="pen", color="ice", size=6, sym=6;
+let undoStack=[];           // snapshots from clear, for one-step restore
+let groupUndo=null;         // {snapshot,lengthAfter} for sample / shelf-open
+let lastDeleted=null;
+let eraseArmed=false, clearArmed=false;
+const cursor={x:0.45,y:0,show:false};
+
+function save(){
+  state.draft=strokes;
+  try{localStorage.setItem(KEY,JSON.stringify(state));return true;}
+  catch(e){return false;}
+}
+function toast(msg){$("toast").textContent=msg;}
+function colorHex(id){const c=COLORS.find(c=>c.id===id);return c?c.hex:"#eef6ff";}
+
+function drawStrokes(ctx,strokesList,px){
+  const half=px/2;
+  ctx.lineCap="round";ctx.lineJoin="round";
+  for(const s of strokesList){
+    const copies=transformPoint(0,0,s.sym).length;
+    ctx.save();
+    if(s.t==="erase"){ctx.globalCompositeOperation="destination-out";ctx.strokeStyle="rgba(0,0,0,1)";ctx.fillStyle="rgba(0,0,0,1)";}
+    else{ctx.strokeStyle=colorHex(s.c);ctx.fillStyle=colorHex(s.c);}
+    const w=s.s*(px/720)*(s.t==="erase"?2.4:1);
+    ctx.lineWidth=w;
+    for(let i=0;i<copies;i++){
+      const map=p=>{const t=transformPoint(p[0],p[1],s.sym)[i];
+        return [half+t[0]*half*0.96, half+t[1]*half*0.96];};
+      if(s.t==="dot"){
+        const q=map(s.p[0]);ctx.beginPath();
+        ctx.arc(q[0],q[1],Math.max(2,w*0.9),0,2*Math.PI);ctx.fill();
+      }else if(s.t==="dia"){
+        const q=map(s.p[0]),r=Math.max(4,w*1.9);
+        ctx.beginPath();ctx.moveTo(q[0],q[1]-r);ctx.lineTo(q[0]+r*0.62,q[1]);
+        ctx.lineTo(q[0],q[1]+r);ctx.lineTo(q[0]-r*0.62,q[1]);ctx.closePath();ctx.fill();
+      }else{
+        ctx.beginPath();
+        s.p.forEach((p,j)=>{const q=map(p);j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});
+        if(s.p.length===1){const q=map(s.p[0]);ctx.lineTo(q[0]+0.1,q[1]+0.1);}
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+function renderBoard(){
+  const cv=$("board"),ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,720,720);
+  // faint guide hexagon + spokes
+  ctx.save();ctx.strokeStyle="rgba(159,216,232,.16)";ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let k=0;k<=6;k++){const a=Math.PI/3*k+Math.PI/6;
+    const x=360+330*Math.cos(a),y=360+330*Math.sin(a);k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.stroke();
+  for(let k=0;k<6;k++){const a=Math.PI/3*k;
+    ctx.beginPath();ctx.moveTo(360,360);
+    ctx.lineTo(360+330*Math.cos(a),360+330*Math.sin(a));ctx.stroke();}
+  ctx.restore();
+  const off=document.createElement("canvas");off.width=720;off.height=720;
+  drawStrokes(off.getContext("2d"),strokes,720);
+  ctx.drawImage(off,0,0);
+  if(cursor.show){
+    const x=360+cursor.x*360*0.96,y=360+cursor.y*360*0.96;
+    ctx.save();ctx.strokeStyle="#e8c476";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.stroke();ctx.restore();
+  }
+}
+function render(){
+  renderBoard();
+  const m=metrics(strokes);
+  const met=metOrders(strokes);
+  $("nowInfo").textContent=strokes.length===0
+    ?"まだ何も描かれていません。中心から外へ、一筆引いてみましょう。"
+    :"いまの雪: "+m.total+"手（線"+m.pen+"・点"+m.dot+"・菱"+m.dia+"）／ 色"+m.colors.size+"色 ／ 広がり"+Math.round(m.maxR*100)+"%"
+      +(met.length?" ／ 満たせる注文: "+met.map(id=>ORDERS.find(o=>o.id===id).name).join("、"):"");
+  const pts=pointsFor(state.ordersDone.length,state.totalShelved);
+  $("rankName").textContent=rankFor(pts).name;
+  $("rankSub").textContent="注文 "+state.ordersDone.length+"/8 ・ 収めた雪 "+state.totalShelved+" ・ 今日の雪 連続"+state.daily.streak+"日";
+  const tId=todayOrderId(TODAY), tOrder=ORDERS.find(o=>o.id===tId);
+  $("todayHint").textContent="今日のお題は「"+tOrder.name+"」— "+tOrder.desc+"。満たす雪を棚に収めると記録されます。";
+  $("todayInfo").textContent=state.daily.last===TODAY
+    ?"今日の雪は収め済みです。連続"+state.daily.streak+"日・通算"+state.daily.total+"日。"
+    :"まだ今日の雪は収めていません。連続"+state.daily.streak+"日・通算"+state.daily.total+"日。";
+  // tools unlock
+  const sym12=$("sym12Btn");
+  sym12.disabled=state.totalShelved<3;
+  sym12.textContent=state.totalShelved<3?"十二方（棚に3つで解放）":"十二方";
+  if(sym12.disabled&&sym===12){sym=6;syncSeg("symSeg","sym","6");}
+  renderColors();
+  // orders
+  const ul=$("orderList");ul.innerHTML="";
+  for(const o of ORDERS){
+    const li=document.createElement("li");
+    const done=state.ordersDone.includes(o.id);
+    const now=met.includes(o.id);
+    li.className=(done?"done":"")+(now&&!done?" now":"");
+    const mark=document.createElement("span");mark.className="mark";
+    mark.textContent=done?"済み ✓":(now?"いまの雪で満たせる":"");
+    const t=document.createElement("span");t.className="t";t.textContent=o.name;
+    const d=document.createElement("div");d.className="d";d.textContent=o.desc;
+    li.append(mark,t,d);ul.appendChild(li);
+  }
+  // shelf
+  $("shelfHint").textContent="棚は12枚まで（いま"+state.shelf.length+"枚）。開くと盤に写ります（いまの描きかけは「ひとつ戻す」で戻せます）。";
+  const shelf=$("shelf");shelf.innerHTML="";
+  if(state.shelf.length===0){
+    const e=document.createElement("div");e.className="empty";
+    e.textContent="棚はまだ空です。雪を描いて収めてみましょう。";shelf.appendChild(e);
+  }
+  state.shelf.forEach((f,idx)=>{
+    const box=document.createElement("div");box.className="flake";
+    const cv=document.createElement("canvas");cv.width=240;cv.height=240;
+    cv.setAttribute("aria-label",f.name+"の雪");
+    drawStrokes(cv.getContext("2d"),f.strokes,240);
+    const nm=document.createElement("div");nm.className="nm";nm.textContent=f.name;
+    const mm=metrics(f.strokes);
+    const mt=document.createElement("div");mt.className="mt";
+    mt.textContent=f.date+" ・ "+mm.total+"手 ・ 色"+mm.colors.size+"色";
+    const row=document.createElement("div");row.className="row";
+    const open=document.createElement("button");open.type="button";
+    open.className="ghost small";open.textContent="盤に開く";
+    open.addEventListener("click",()=>openFlake(idx));
+    const del=document.createElement("button");del.type="button";
+    del.className="ghost small";del.textContent="棚から下ろす";
+    del.addEventListener("click",()=>deleteFlake(idx));
+    row.append(open,del);box.append(cv,nm,mt,row);shelf.appendChild(box);
+  });
+  $("undoBtn").disabled=strokes.length===0&&undoStack.length===0&&!lastDeleted;
+  $("shelveBtn").disabled=strokes.length===0||state.shelf.length>=12;
+}
+let colorSig="";
+function renderColors(){
+  const sig=state.totalShelved>=6?"all":"base";
+  if(sig===colorSig){
+    document.querySelectorAll("#colorSeg button").forEach((b,i)=>
+      b.setAttribute("aria-pressed",String(COLORS[i]&&color===COLORS[i].id)));
+    return;
+  }
+  colorSig=sig;
+  const seg=$("colorSeg");seg.innerHTML="";
+  for(const c of COLORS){
+    const b=document.createElement("button");b.type="button";
+    const locked=c.unlock&&state.totalShelved<c.unlock;
+    b.disabled=!!locked;
+    b.setAttribute("aria-pressed",String(color===c.id));
+    const sw=document.createElement("span");sw.className="swatch";sw.style.background=c.hex;
+    b.append(sw,document.createTextNode(locked?c.name+"（棚に"+c.unlock+"つで解放）":c.name));
+    b.addEventListener("click",()=>{color=c.id;renderColors();});
+    seg.appendChild(b);
+  }
+  if(COLORS.some(c=>c.id===color&&c.unlock&&state.totalShelved<c.unlock))color="ice";
+}
+function syncSeg(segId,attr,val){
+  document.querySelectorAll("#"+segId+" button").forEach(b=>
+    b.setAttribute("aria-pressed",String(b.dataset[attr]===val)));
+}
+function commitStroke(s){
+  strokes.push(s);
+  if(!save())toast("保存できませんでした（描いた雪は画面に残っています）。");
+  render();
+}
+function openFlake(idx){
+  const f=state.shelf[idx];if(!f)return;
+  groupUndo={snapshot:strokes,lengthAfter:f.strokes.length};
+  strokes=JSON.parse(JSON.stringify(f.strokes));
+  if(!save())toast("保存できませんでした。");
+  toast("「"+f.name+"」を盤に開きました。ひとつ戻すで描きかけに戻れます。");
+  render();
+}
+function deleteFlake(idx){
+  const snapshot=JSON.stringify(state);
+  const removed=state.shelf.splice(idx,1)[0];
+  if(!save()){state=JSON.parse(snapshot);toast("保存できないため、下ろすのをやめました。");render();return;}
+  lastDeleted={flake:removed,index:idx};
+  toast("「"+removed.name+"」を棚から下ろしました。ひとつ戻すで戻せます。");
+  render();
+}
+function shelve(){
+  if(strokes.length===0)return;
+  if(state.shelf.length>=12){toast("棚がいっぱいです。どれか下ろしてから収めてください。");return;}
+  const snapshot=JSON.stringify(state);
+  const prevStrokes=strokes;
+  state.seq+=1;state.totalShelved+=1;
+  const name=$("flakeName").value.trim().slice(0,24)||("雪花 "+state.seq+"号");
+  const met=metOrders(strokes);
+  const newOrders=met.filter(id=>!state.ordersDone.includes(id));
+  state.ordersDone=[...new Set([...state.ordersDone,...met])];
+  let dailyDone=false;
+  if(met.includes(todayOrderId(TODAY))&&state.daily.last!==TODAY){
+    state.daily=nextDaily(state.daily,TODAY);dailyDone=true;
+  }
+  state.shelf.unshift({id:"f"+Date.now()+"-"+state.seq,name:name,date:TODAY,
+    strokes:JSON.parse(JSON.stringify(strokes))});
+  strokes=[];
+  if(!save()){
+    state=JSON.parse(snapshot);strokes=prevStrokes;
+    toast("保存できないため、収めるのをやめました。");render();return;
+  }
+  $("flakeName").value="";
+  let msg="「"+name+"」を棚に収めました。";
+  if(newOrders.length)msg+=" 注文「"+newOrders.map(id=>ORDERS.find(o=>o.id===id).name).join("、")+"」が済みました。";
+  if(dailyDone)msg+=" 今日の雪も記録しました（連続"+state.daily.streak+"日）。";
+  if(state.totalShelved===3)msg+=" 十二方が解放されました。";
+  if(state.totalShelved===6)msg+=" 藤色が解放されました。";
+  toast(msg);
+  render();
+}
+
+/* pointer drawing */
+const board=$("board");
+let drawing=null;
+function boardPos(e){
+  const r=board.getBoundingClientRect();
+  const x=((e.clientX-r.left)/r.width*2-1)/0.96;
+  const y=((e.clientY-r.top)/r.height*2-1)/0.96;
+  return [Math.max(-1,Math.min(1,Math.round(x*1000)/1000)),
+          Math.max(-1,Math.min(1,Math.round(y*1000)/1000))];
+}
+board.addEventListener("pointerdown",e=>{
+  e.preventDefault();board.focus();
+  const p=boardPos(e);
+  if(tool==="dot"||tool==="dia"){
+    commitStroke({t:tool,c:color,s:size,sym:sym,p:[p]});return;
+  }
+  drawing={t:tool,c:color,s:size,sym:sym,p:[p]};
+  try{board.setPointerCapture(e.pointerId);}catch(err){}
+  renderBoard();drawStrokes(board.getContext("2d"),[drawing],720);
+});
+board.addEventListener("pointermove",e=>{
+  if(!drawing)return;
+  const p=boardPos(e);
+  const last=drawing.p[drawing.p.length-1];
+  if(Math.hypot(p[0]-last[0],p[1]-last[1])<0.008)return;
+  if(drawing.p.length<400)drawing.p.push(p);
+  renderBoard();drawStrokes(board.getContext("2d"),[drawing],720);
+});
+function endStroke(){
+  if(!drawing)return;
+  const s=drawing;drawing=null;commitStroke(s);
+}
+board.addEventListener("pointerup",endStroke);
+board.addEventListener("pointercancel",endStroke);
+
+/* keyboard drawing */
+let spaceDown=false, kbStroke=null;
+board.addEventListener("focus",()=>{cursor.show=true;renderBoard();});
+board.addEventListener("blur",()=>{cursor.show=false;renderBoard();});
+board.addEventListener("keydown",e=>{
+  const step=e.shiftKey?0.01:0.04;
+  let moved=true;
+  if(e.key==="ArrowLeft")cursor.x=Math.max(-1,cursor.x-step);
+  else if(e.key==="ArrowRight")cursor.x=Math.min(1,cursor.x+step);
+  else if(e.key==="ArrowUp")cursor.y=Math.max(-1,cursor.y-step);
+  else if(e.key==="ArrowDown")cursor.y=Math.min(1,cursor.y+step);
+  else moved=false;
+  if(moved){
+    e.preventDefault();
+    if(spaceDown&&kbStroke&&kbStroke.p.length<400)
+      kbStroke.p.push([Math.round(cursor.x*1000)/1000,Math.round(cursor.y*1000)/1000]);
+    renderBoard();
+    if(kbStroke)drawStrokes(board.getContext("2d"),[kbStroke],720);
+    return;
+  }
+  if(e.key===" "){
+    e.preventDefault();
+    if(spaceDown)return;spaceDown=true;
+    const p=[Math.round(cursor.x*1000)/1000,Math.round(cursor.y*1000)/1000];
+    if(tool==="dot"||tool==="dia")commitStroke({t:tool,c:color,s:size,sym:sym,p:[p]});
+    else kbStroke={t:tool,c:color,s:size,sym:sym,p:[p]};
+  }
+});
+board.addEventListener("keyup",e=>{
+  if(e.key===" "){spaceDown=false;
+    if(kbStroke){const s=kbStroke;kbStroke=null;commitStroke(s);}}
+});
+
+/* controls */
+$("toolSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  tool=b.dataset.tool;syncSeg("toolSeg","tool",tool);
+});
+$("sizeSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  size=Number(b.dataset.size);syncSeg("sizeSeg","size",b.dataset.size);
+});
+$("symSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;
+  sym=Number(b.dataset.sym);syncSeg("symSeg","sym",b.dataset.sym);
+});
+$("undoBtn").addEventListener("click",()=>{
+  if(lastDeleted){
+    const snapshot=JSON.stringify(state);
+    state.shelf.splice(Math.min(lastDeleted.index,state.shelf.length),0,lastDeleted.flake);
+    if(!save()){state=JSON.parse(snapshot);toast("保存できないため、戻すのをやめました。");render();return;}
+    toast("「"+lastDeleted.flake.name+"」を棚に戻しました。");lastDeleted=null;render();return;
+  }
+  if(groupUndo&&strokes.length===groupUndo.lengthAfter){
+    strokes=groupUndo.snapshot;groupUndo=null;
+    if(!save())toast("保存できませんでした。");
+    toast("前の盤面に戻しました。");render();return;
+  }
+  if(strokes.length>0){
+    strokes.pop();
+    if(!save())toast("保存できませんでした。");
+    toast("最後の一手を戻しました。");render();return;
+  }
+  if(undoStack.length>0){
+    strokes=undoStack.pop();
+    if(!save())toast("保存できませんでした。");
+    toast("前の盤面に戻しました。");render();
+  }
+});
+$("sampleBtn").addEventListener("click",()=>{
+  const before=strokes.slice();
+  const seed=(Date.now()%2147483647)+strokes.length*97;
+  strokes=strokes.concat(sampleStrokes(seed));
+  groupUndo={snapshot:before,lengthAfter:strokes.length};
+  if(!save())toast("保存できませんでした。");
+  toast("見本の枝を足しました。ここから描き足せます。");
+  render();
+});
+$("clearBtn").addEventListener("click",()=>{
+  if(strokes.length===0){toast("盤はもう空です。");return;}
+  if(!clearArmed){clearArmed=true;$("clearBtn").textContent="本当に空にする";
+    toast("もう一度押すと盤を空にします（ひとつ戻すで戻せます）。");return;}
+  clearArmed=false;$("clearBtn").textContent="盤を空にする";
+  undoStack.push(strokes);strokes=[];
+  if(!save())toast("保存できませんでした。");
+  toast("盤を空にしました。");render();
+});
+$("shelveBtn").addEventListener("click",shelve);
+$("pngBtn").addEventListener("click",()=>{
+  const cv=document.createElement("canvas");cv.width=1080;cv.height=1080;
+  const ctx=cv.getContext("2d");
+  const g=ctx.createRadialGradient(540,454,60,540,540,760);
+  g.addColorStop(0,"#1d2f57");g.addColorStop(1,"#0a1122");
+  ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);
+  const off=document.createElement("canvas");off.width=1080;off.height=1080;
+  drawStrokes(off.getContext("2d"),strokes,1080);
+  ctx.drawImage(off,0,0);
+  const a=document.createElement("a");
+  a.href=cv.toDataURL("image/png");a.download="sekka.png";a.click();
+  toast("PNGを保存しました（1080×1080）。");
+});
+$("copyBtn").addEventListener("click",async()=>{
+  const pts=pointsFor(state.ordersDone.length,state.totalShelved);
+  const text="雪花帖の記録: 位「"+rankFor(pts).name+"」／注文 "+state.ordersDone.length+"/8"
+    +"（"+state.ordersDone.map(id=>ORDERS.find(o=>o.id===id).name).join("、")+"）"
+    +"／収めた雪 "+state.totalShelved+"／今日の雪 連続"+state.daily.streak+"日・通算"+state.daily.total+"日"
+    +"／棚: "+state.shelf.map(f=>f.name).join("、");
+  try{await navigator.clipboard.writeText(text);toast("記録をコピーしました。");}
+  catch(e){toast("コピーできませんでした。");}
+});
+$("eraseBtn").addEventListener("click",()=>{
+  if(!eraseArmed){eraseArmed=true;$("eraseBtn").textContent="本当に全部消す";
+    toast("もう一度押すと、棚も注文も記録も全部消えます。");return;}
+  eraseArmed=false;$("eraseBtn").textContent="記録を全部消す";
+  const snapshot=JSON.stringify(state),prevStrokes=strokes;
+  state=sanitize(null,TODAY);strokes=[];undoStack=[];groupUndo=null;lastDeleted=null;
+  if(!save()){state=JSON.parse(snapshot);strokes=prevStrokes;
+    toast("保存できないため、消すのをやめました。");render();return;}
+  toast("記録を全部消しました。");render();
+});
+
+render();
+if(strokes.length>0)toast("描きかけの雪を読み込みました（"+strokes.length+"手）。");
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
