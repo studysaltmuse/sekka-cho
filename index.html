@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1226">
 <meta name="color-scheme" content="dark">
 <title>雪花帖（Sekka-chō）— 六方に広がる雪の結晶を描く</title>
-<meta name="description" content="一筆が六方に映って雪の結晶になる描画帖。注文帖8件・雪の棚・今日の雪と連続記録・PNG保存つき。">
+<meta name="description" content="一筆が六方に映って雪の結晶になる描画帖。注文帖8件・雪の棚・棚の雪が舞う「降る雪」・今日の雪と連続記録・PNG保存つき。">
 <style>
 :root{
   --bg:#0b1226; --panel:#131d38; --panel2:#1a2748; --ink:#eef6ff; --muted:#a9bede;
@@ -79,6 +79,15 @@ ul.orders .mark{float:right;font-size:.85rem;color:var(--gold)}
 .toast{min-height:1.6em;color:var(--gold);margin-top:10px}
 footer{margin-top:24px;color:var(--muted);font-size:.9rem}
 footer a{color:var(--ice);display:inline-flex;align-items:center;min-height:48px}
+.snowview{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 30%,#1d2f57 0%,#0d1730 55%,#070d1d 100%)}
+.snowview[hidden]{display:none}
+.snowview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.snowbar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));
+  width:min(680px,calc(100% - 24px));background:rgba(19,29,56,.92);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);padding:14px 16px}
+.snowbar .t{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.1rem;margin:0}
+.snowbar .n{color:var(--muted);font-size:.88rem;margin:2px 0 10px}
+.snowbar .row{justify-content:space-between}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -157,12 +166,31 @@ footer a{color:var(--ice);display:inline-flex;align-items:center;min-height:48px
       <p class="hint" id="shelfHint"></p>
       <div class="shelf" id="shelf"></div>
       <div class="row" style="margin-top:14px">
+        <button type="button" class="small" id="snowBtn">降る雪を眺める</button>
         <button type="button" class="ghost small" id="copyBtn">記録をコピー</button>
         <button type="button" class="ghost small" id="eraseBtn">記録を全部消す</button>
       </div>
     </section>
   </div>
 </main>
+<div class="snowview" id="snowView" hidden role="dialog" aria-modal="true" aria-labelledby="snowTitle">
+  <canvas id="snowCanvas" aria-label="棚の雪が舞い落ちる様子"></canvas>
+  <div class="snowbar">
+    <p class="t" id="snowTitle">降る雪</p>
+    <p class="n" id="snowNote" aria-live="polite"></p>
+    <div class="row">
+      <div class="seg" id="snowAmountSeg" role="group" aria-label="雪の量">
+        <button type="button" data-amount="24" aria-pressed="false">少なめ</button>
+        <button type="button" data-amount="48" aria-pressed="true">ふつう</button>
+        <button type="button" data-amount="90" aria-pressed="false">たくさん</button>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost small" id="snowPauseBtn" aria-pressed="false">止める</button>
+        <button type="button" class="small" id="snowCloseBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
 <footer>
   <a href="https://studysaltmuse.github.io/">工房へ戻る</a>
   <span>・記録はこのブラウザに保存されます。描きかけの雪も残ります。</span>
@@ -332,6 +360,18 @@ function sampleStrokes(seed){
   strokes.push({t:"dia",c:"cyan",s:6,sym:6,p:[[reach,0]]});
   strokes.push({t:"dot",c:"ice",s:6,sym:6,p:[[0.45,0.12]]});
   return strokes;
+}
+const SNOW_AMOUNTS=[24,48,90];
+function snowAmount(v){return SNOW_AMOUNTS.includes(v)?v:48;}
+// 落下の1歩: dt秒だけ進め、画面の上下左右で巻き戻す。純粋関数として検証する。
+function snowStep(f,dt,w,h,t){
+  const sway=Math.sin(t*f.swayFreq+f.phase)*f.swayAmp;
+  let x=f.x+(f.wind+sway)*dt;
+  let y=f.y+f.speed*dt;
+  const m=f.size;
+  if(y-m>h)y=-m;
+  if(x-m>w)x=-m; else if(x+m<0)x=w+m;
+  return {...f,x,y,rot:f.rot+f.rotSpeed*dt};
 }
 /*PURE-END*/
 
@@ -707,6 +747,110 @@ $("eraseBtn").addEventListener("click",()=>{
     toast("保存できないため、消すのをやめました。");render();return;}
   toast("記録を全部消しました。");render();
 });
+
+/* 降る雪: 棚の雪（なければ見本）を全画面で舞わせる鑑賞モード */
+const snow={open:false,raf:0,flakes:[],sprites:[],amount:48,paused:false,last:0,note:""};
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+function snowSprites(){
+  const list=[];
+  for(const f of state.shelf)list.push({name:f.name,strokes:f.strokes});
+  if(strokes.length>0)list.push({name:"描きかけの雪",strokes});
+  if(list.length===0){
+    for(let i=0;i<6;i++)list.push({name:"見本の雪",strokes:sampleStrokes(1234+i*777)});
+    snow.note="棚がまだ空なので、見本の雪が降っています。雪を描いて棚に収めると、あなたの雪が降ります。";
+  }else{
+    snow.note="棚の雪"+state.shelf.length+"枚"+(strokes.length>0?"と描きかけの雪":"")+"が降っています。Escでも閉じられます。";
+  }
+  return list.map(item=>{
+    const cv=document.createElement("canvas");cv.width=240;cv.height=240;
+    drawStrokes(cv.getContext("2d"),item.strokes,240);
+    return cv;
+  });
+}
+function snowSpawn(){
+  const cv=$("snowCanvas"),w=cv.width,h=cv.height;
+  snow.flakes=[];
+  for(let i=0;i<snow.amount;i++){
+    const depth=Math.random();               // 0=遠い小さい雪 1=近い大きな雪
+    const size=16+depth*58;
+    snow.flakes.push({
+      x:Math.random()*w,y:Math.random()*h,size,
+      speed:26+depth*64,wind:6+Math.random()*10,
+      swayAmp:10+Math.random()*22,swayFreq:.5+Math.random()*.9,
+      phase:Math.random()*Math.PI*2,
+      rot:Math.random()*Math.PI*2,rotSpeed:(Math.random()-.5)*.5,
+      alpha:.45+depth*.55,
+      sprite:Math.floor(Math.random()*snow.sprites.length)
+    });
+  }
+}
+function snowDraw(){
+  const cv=$("snowCanvas"),ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(const f of snow.flakes){
+    const img=snow.sprites[f.sprite];if(!img)continue;
+    ctx.save();
+    ctx.globalAlpha=f.alpha;
+    ctx.translate(f.x,f.y);ctx.rotate(f.rot);
+    ctx.drawImage(img,-f.size/2,-f.size/2,f.size,f.size);
+    ctx.restore();
+  }
+}
+function snowTick(t){
+  if(!snow.open||snow.paused)return;
+  const dt=Math.min(.05,snow.last?(t-snow.last)/1000:0.016);
+  snow.last=t;
+  const cv=$("snowCanvas");
+  snow.flakes=snow.flakes.map(f=>snowStep(f,dt,cv.width,cv.height,t/1000));
+  snowDraw();
+  snow.raf=requestAnimationFrame(snowTick);
+}
+function snowResize(){
+  const cv=$("snowCanvas");
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(window.innerWidth*dpr);
+  cv.height=Math.round(window.innerHeight*dpr);
+  if(snow.open){snowSpawn();snowDraw();}
+}
+function snowOpen(){
+  snow.sprites=snowSprites();
+  snow.open=true;snow.last=0;
+  snow.paused=reducedMotion.matches;
+  $("snowView").hidden=false;
+  document.body.style.overflow="hidden";
+  $("snowNote").textContent=snow.note+(snow.paused?"（動きを減らす設定のため、静止画で表示しています）":"");
+  const pauseBtn=$("snowPauseBtn");
+  pauseBtn.textContent=snow.paused?"降らせる":"止める";
+  pauseBtn.setAttribute("aria-pressed",String(snow.paused));
+  snowResize();
+  if(!snow.paused)snow.raf=requestAnimationFrame(snowTick);
+  $("snowCloseBtn").focus();
+}
+function snowClose(){
+  snow.open=false;
+  cancelAnimationFrame(snow.raf);
+  $("snowView").hidden=true;
+  document.body.style.overflow="";
+  $("snowBtn").focus();
+}
+$("snowBtn").addEventListener("click",snowOpen);
+$("snowCloseBtn").addEventListener("click",snowClose);
+$("snowPauseBtn").addEventListener("click",()=>{
+  snow.paused=!snow.paused;snow.last=0;
+  $("snowPauseBtn").textContent=snow.paused?"降らせる":"止める";
+  $("snowPauseBtn").setAttribute("aria-pressed",String(snow.paused));
+  if(!snow.paused)snow.raf=requestAnimationFrame(snowTick);
+});
+$("snowAmountSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  snow.amount=snowAmount(Number(b.dataset.amount));
+  syncSeg("snowAmountSeg","amount",b.dataset.amount);
+  snowSpawn();snowDraw();
+});
+document.addEventListener("keydown",e=>{
+  if(snow.open&&e.key==="Escape")snowClose();
+});
+window.addEventListener("resize",()=>{if(snow.open)snowResize();});
 
 render();
 if(strokes.length>0)toast("描きかけの雪を読み込みました（"+strokes.length+"手）。");
